@@ -61,6 +61,7 @@ label.l{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin:1
 /* scan screen */
 .stage{position:relative;background:#0E1016;border-radius:18px;overflow:hidden;display:grid;place-items:center;height:min(62vh,640px);touch-action:none;user-select:none}
 .stage canvas{max-width:100%;max-height:100%;display:block}
+.tiltrow{display:flex;align-items:center;gap:10px;margin:12px 0 0}.tiltrow span{font-size:14px;font-weight:600;flex:none}.tiltrow input{flex:1;accent-color:var(--acc)}.tiltrow b{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 .stage svg{position:absolute;inset:0;width:100%;height:100%}
 .seg{display:flex;background:var(--card);box-shadow:var(--sh);border-radius:13px;padding:4px;margin:0 0 10px}.seg button{flex:1;height:36px;border-radius:10px;font-weight:600;font-size:14px}.seg button.on{background:var(--acc);color:#fff}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
@@ -80,6 +81,11 @@ label.l{display:block;font-size:12.5px;font-weight:600;color:var(--sub);margin:1
 .ov{position:absolute;inset:0}.ov.tool{touch-action:none;cursor:crosshair}
 .obj{position:absolute;outline:none;touch-action:none}.obj.sel{outline:2px dashed var(--acc);outline-offset:2px}
 .obj.text{cursor:move}.obj .tx{white-space:pre;line-height:1.2;font-family:Helvetica,Arial,sans-serif;min-width:20px;min-height:1.2em;outline:none}.obj .tx[contenteditable=true]{cursor:text;background:rgba(36,70,255,.07)}
+.tline{position:absolute;border:1.5px dashed rgba(36,70,255,.75);background:rgba(36,70,255,.08);border-radius:4px;cursor:pointer;touch-action:none}.tline:hover{background:rgba(36,70,255,.18)}
+.mergebtn{width:100%;display:flex;align-items:center;gap:12px;background:var(--card);box-shadow:var(--sh);border-radius:var(--r);padding:12px 14px;margin:0 0 14px;text-align:left}.mergebtn i{font-style:normal;font-size:22px;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accs)}.mergebtn span{flex:1;display:flex;flex-direction:column}.mergebtn small{color:var(--sub);font-size:12px}.mergebtn em{font-style:normal;font-size:22px;color:var(--sub)}
+.ppgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;max-height:52vh;overflow:auto;padding:2px}.ppg{position:relative;border-radius:8px;border:2px solid transparent;background:#fff;padding:0;opacity:.45}.ppg.on{border-color:var(--acc);opacity:1}.ppg img{width:100%;display:block;border-radius:6px}.ppg span{position:absolute;bottom:3px;left:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:5px;padding:0 5px}.ppg i{position:absolute;top:3px;right:3px;font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;display:none;place-items:center}.ppg.on i{display:grid}
+.mlist{display:flex;flex-direction:column;gap:8px;margin:12px 0}.mrow{display:flex;align-items:center;gap:8px;background:var(--card);box-shadow:var(--sh);border-radius:12px;padding:8px 10px}.mrow>b{width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:12px;flex:none}.mrow span{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mrow small{color:var(--sub);font-size:12px}.mrow .ib{width:34px;height:34px}
+.mpick{display:flex;flex-direction:column;gap:8px}.mdoc{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:8px;text-align:left;border:2px solid transparent}.mdoc.on{border-color:var(--acc)}.mdoc .th{width:40px;height:52px;border-radius:6px;background:#eee center/cover;flex:none}.mdoc span{flex:1;display:flex;flex-direction:column;min-width:0}.mdoc small{color:var(--sub);font-size:12px}.mdoc i{font-style:normal;font-size:18px;color:var(--acc);width:28px;text-align:center}
 .obj.hl{background:rgba(255,226,0,.42);mix-blend-mode:multiply}.obj.wo{background:#fff;box-shadow:0 0 0 1px #ddd}.obj img{width:100%;height:100%;display:block;pointer-events:none}
 .obj .rz{position:absolute;right:-12px;bottom:-12px;width:24px;height:24px;border-radius:50%;background:var(--acc);border:3px solid #fff;display:none;touch-action:none;cursor:nwse-resize}.obj.sel .rz{display:block}
 .obj .mv{position:absolute;left:-12px;top:-30px;height:24px;padding:0 8px;border-radius:8px;background:var(--acc);color:#fff;font-size:12px;display:none;align-items:center;touch-action:none;cursor:move;font-family:system-ui}.obj.text.sel .mv{display:flex}
@@ -291,6 +297,27 @@ function warp(src, quad) {
 // even out shadows: divide by a very blurred copy of the page
 function background(c) { const s = 24, w = Math.max(4, Math.round(c.width / s)), h = Math.max(4, Math.round(c.height / s)), t = document.createElement("canvas"); t.width = w; t.height = h; const x = t.getContext("2d", { willReadFrequently: true });
   x.filter = "blur(3px)"; x.drawImage(c, 0, 0, w, h); const b = document.createElement("canvas"); b.width = c.width; b.height = c.height; const bx = b.getContext("2d", { willReadFrequently: true }); bx.imageSmoothingQuality = "high"; bx.filter = "blur(8px)"; bx.drawImage(t, 0, 0, c.width, c.height); return bx.getImageData(0, 0, c.width, c.height).data; }
+
+// ---------- straighten: find how tilted the writing is, and turn the page level ----------
+function deskew(c) {
+  const k = Math.min(1, 700 / Math.max(c.width, c.height)), w = Math.max(8, Math.round(c.width * k)), h = Math.max(8, Math.round(c.height * k)), t = document.createElement("canvas"); t.width = w; t.height = h;
+  const x = t.getContext("2d", { willReadFrequently: true }); x.drawImage(c, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, L = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) L[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+  const srt = Float32Array.from(L).sort(), paper = srt[Math.floor(srt.length * .9)], cut = paper * .72, pts = [];
+  const m = Math.round(Math.min(w, h) * .03); // skip the very edge (shadows, page border)
+  for (let yy = m; yy < h - m; yy++) for (let xx = m; xx < w - m; xx++) if (L[yy * w + xx] < cut) pts.push(xx - w / 2, yy - h / 2);
+  if (pts.length < 60) return 0;
+  const step = Math.max(1, Math.floor(pts.length / 2 / 30000)) * 2, n = h * 2;
+  const score = a => { const r = a * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r), bins = new Float32Array(n); for (let i = 0; i < pts.length; i += step) { const y = Math.round(pts[i + 1] * cs - pts[i] * sn + h); if (y >= 0 && y < n) bins[y]++; } let s = 0; for (let i = 0; i < n; i++) s += bins[i] * bins[i]; return s; };
+  let best = 0, bs = -1; for (let a = -12; a <= 12; a += 1) { const v = score(a); if (v > bs) { bs = v; best = a; } }
+  let fine = best; for (let a = best - 1; a <= best + 1.001; a += .1) { const v = score(a); if (v > bs) { bs = v; fine = a; } }
+  fine = Math.round(fine * 10) / 10; return Math.abs(fine) < .3 || Math.abs(fine) > 11.5 ? 0 : -fine;
+}
+function tiltCanvas(src, deg) {
+  if (!deg) return src; const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const x = c.getContext("2d");
+  const e = src.getContext("2d", { willReadFrequently: true }), avg = [0, 0, 0]; [[2, 2], [src.width - 3, 2], [2, src.height - 3], [src.width - 3, src.height - 3]].forEach(([a, b]) => { const p = e.getImageData(a, b, 1, 1).data; avg[0] += p[0] / 4; avg[1] += p[1] / 4; avg[2] += p[2] / 4; });
+  x.fillStyle = `rgb(${avg.map(Math.round).join(",")})`; x.fillRect(0, 0, c.width, c.height); x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.imageSmoothingQuality = "high"; x.drawImage(src, -src.width / 2, -src.height / 2); return c;
+}
 const FILTERS = [["clean", "✨ Clean"], ["ink", "🖊 Dark ink"], ["blue", "🔵 Bold blue"], ["orig", "🖼 Original"], ["grey", "🌓 Grey"], ["bw", "◼ Black & white"]];
 const INK = { 1: [.40, 1.0], 2: [.28, 1.35], 3: [.19, 1.8] }; // how far to push faint pen strokes: lighter, normal, darker
 function applyFilter(c, f, lvl = 2) {
@@ -311,7 +338,7 @@ function applyFilter(c, f, lvl = 2) {
 function thumbOf(c, w = 120) { const t = document.createElement("canvas"); t.width = w; t.height = Math.round(w * c.height / c.width); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/jpeg", .7); }
 // one scanned page
 function scanPage(src) { return { src, quad: detectQuad(src), filter: localStorage.getItem("scanit_filter") || "clean", lvl: +(localStorage.getItem("scanit_ink") || 2), warped: null, out: null }; }
-function processPage(P) { if (!P.warped) P.warped = warp(P.src, P.quad); if (!P.out) P.out = applyFilter(P.warped, P.filter, P.lvl); return P.out; }
+function processPage(P) { if (!P.warped) { P.warped = warp(P.src, P.quad); if (!P.tiltSet) P.tilt = deskew(P.warped); } if (!P.out) P.out = applyFilter(tiltCanvas(P.warped, P.tilt || 0), P.filter, P.lvl); return P.out; }
 
 let SCAN = null; // the pages being scanned now
 async function scanner(o) {
@@ -332,9 +359,11 @@ function drawScanner() {
    <div class="seg"><button data-m="look" class="${SCAN.mode === "look" ? "on" : ""}">🎨 Result</button><button data-m="crop" class="${SCAN.mode === "crop" ? "on" : ""}">✂️ Adjust corners</button></div>
    <div class="stage" id="stage"><canvas id="sc"></canvas>${SCAN.mode === "crop" ? `<svg id="qs"></svg>` : ""}</div>
    <div class="strip" id="strip">${SCAN.pages.map((p, i) => `<button data-p="${i}" class="${i === SCAN.cur ? "on" : ""}" style="background-image:url(${p.out ? thumbOf(p.out, 80) : thumbOf(p.src, 80)})"><span>${i + 1}</span></button>`).join("")}<button class="add" id="sAdd" title="Add page">＋</button></div></div>
-   <div><p class="sub" style="margin:8px 0">${SCAN.mode === "crop" ? "Drag the 4 dots to the corners of the page." : "Page " + (SCAN.cur + 1) + " of " + n + ". Pick a look:"}</p>
+   <div><p class="sub" style="margin:8px 0">${SCAN.mode === "crop" ? "Drag the 4 dots to the corners of the page. Pinch to zoom in for a closer look." : "Page " + (SCAN.cur + 1) + " of " + n + ". Pick a look. Twist with two fingers to straighten, pinch to zoom."}</p>
    ${SCAN.mode === "look" ? `<div class="chips">${FILTERS.map(([k, t]) => `<button class="chip ${P.filter === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("")}</div>${P.filter === "ink" || P.filter === "blue" ? `<div class="row" style="margin:8px 0 0;align-items:center"><span class="sub" style="flex:none">Pen strength</span><div class="seg" style="flex:1;margin:0">${[[1, "Light"], [2, "Strong"], [3, "Extra"]].map(([v, t]) => `<button data-lv="${v}" class="${P.lvl === v ? "on" : ""}">${t}</button>`).join("")}</div></div><div class="row" style="margin:8px 0 0"><button class="btn sm" id="sAll">Use on all ${n} page${n > 1 ? "s" : ""}</button></div>` : ""}` :
     `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="qAuto">🪄 Auto find</button><button class="btn sm" id="qFull">⛶ Whole photo</button></div>`}
+   ${SCAN.mode === "look" ? `<div class="tiltrow"><span>📐 Straighten</span><input type="range" id="sTilt" min="-15" max="15" step="0.1" value="${P.tilt || 0}"><b id="sTv">${(P.tilt || 0) > 0 ? "+" : ""}${(P.tilt || 0).toFixed(1)}°</b></div>
+   <div class="row" style="margin:6px 0 0"><button class="btn sm" id="sAutoT">🪄 Auto straighten</button><button class="btn sm" id="sZeroT">0°</button></div>` : ""}
    <div class="row" style="margin:10px 0"><button class="btn sm" id="sRot">↻ Rotate</button><button class="btn sm danger" id="sDel">🗑 Remove page</button></div>
    <button class="btn pri w" id="sDone" style="margin-top:6px">✓ Save ${n} page${n > 1 ? "s" : ""}${SCAN.target ? " to “" + esc(SCAN.target.name) + "”" : " as PDF"}</button></div></div>`;
   wire(); const cv = $("sc");
@@ -347,16 +376,35 @@ function drawScanner() {
   $("sRot").onclick = () => { P.src = rotateCanvas(P.src); P.quad = P.quad.map(([x, y]) => [1 - y, x]); P.quad = [P.quad[3], P.quad[0], P.quad[1], P.quad[2]]; P.warped = P.out = null; drawScanner(); };
   $("sDel").onclick = () => { SCAN.pages.splice(SCAN.cur, 1); if (!SCAN.pages.length) { SCAN = null; LEAVE = null; return backTo(); } SCAN.cur = Math.min(SCAN.cur, SCAN.pages.length - 1); SCAN.mode = "look"; drawScanner(); };
   $("sDone").onclick = saveScan;
+  const VW = { z: 1, x: 0, y: 0, r: 0 }, show = () => { cv.style.transform = `translate(${VW.x}px,${VW.y}px) scale(${VW.z}) rotate(${VW.r}deg)`; if (SCAN.mode === "crop" && typeof drawQuad === "function") drawQuad(); };
+  const setTilt = (v, auto) => { P.tilt = Math.max(-15, Math.min(15, Math.round(v * 10) / 10)); P.tiltSet = !auto; P.out = null; drawScanner(); };
+  if (SCAN.mode === "look") {
+    $("sTilt").oninput = e => { const v = +e.target.value; VW.r = v - (P.tilt || 0); $("sTv").textContent = (v > 0 ? "+" : "") + v.toFixed(1) + "°"; show(); };
+    $("sTilt").onchange = e => setTilt(+e.target.value);
+    $("sAutoT").onclick = () => { P.tilt = deskew(P.warped || processPage(P) && P.warped); P.tiltSet = false; P.out = null; toast(P.tilt ? `Straightened by ${Math.abs(P.tilt).toFixed(1)}°` : "This page is already straight"); drawScanner(); };
+    $("sZeroT").onclick = () => setTilt(0);
+  }
+  // fingers on the picture: pinch to zoom, drag to move when zoomed, twist to straighten (Result), double-tap to reset
+  const stage = $("stage"), F = new Map(); let G = null, lastTap = 0;
+  const two = () => { const [a, b] = [...F.values()]; return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  stage.addEventListener("pointerdown", e => { if (e.target.getAttribute && e.target.getAttribute("data-c") != null) return; F.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { stage.setPointerCapture(e.pointerId); } catch (x) {}
+    if (F.size === 2) G = { ...two(), z: VW.z, vx: VW.x, vy: VW.y, r: VW.r }; else if (F.size === 1) { G = { px: e.clientX, py: e.clientY, vx: VW.x, vy: VW.y }; const now = Date.now(); if (now - lastTap < 300) { VW.z = 1; VW.x = VW.y = 0; show(); } lastTap = now; } });
+  stage.addEventListener("pointermove", e => { if (!F.has(e.pointerId)) return; F.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!G) return;
+    if (F.size >= 2 && G.d) { const t = two(); VW.z = Math.max(1, Math.min(6, G.z * t.d / G.d)); VW.x = G.vx + (t.x - G.x); VW.y = G.vy + (t.y - G.y); if (SCAN.mode === "look") { let dr = t.a - G.a; if (dr > 180) dr -= 360; if (dr < -180) dr += 360; VW.r = Math.max(-15 - (P.tilt || 0), Math.min(15 - (P.tilt || 0), G.r + dr)); const v = (P.tilt || 0) + VW.r; $("sTv").textContent = (v > 0 ? "+" : "") + v.toFixed(1) + "°"; $("sTilt").value = v; } show(); }
+    else if (F.size === 1 && G.px != null && VW.z > 1) { VW.x = G.vx + e.clientX - G.px; VW.y = G.vy + e.clientY - G.py; show(); } });
+  const lift = e => { if (!F.has(e.pointerId)) return; F.delete(e.pointerId); if (F.size < 2 && G && G.d) { G = null; if (SCAN.mode === "look" && Math.abs(VW.r) >= .1) { const v = (P.tilt || 0) + VW.r; VW.r = 0; return setTilt(v); } VW.r = 0; show(); } if (!F.size) G = null; };
+  stage.addEventListener("pointerup", lift); stage.addEventListener("pointercancel", lift);
   if (SCAN.mode === "look") { requestAnimationFrame(() => { const o = processPage(P); fitCanvas(cv, o); const t = A.querySelector(`[data-p="${SCAN.cur}"]`); if (t) t.style.backgroundImage = `url(${thumbOf(o, 80)})`; }); return; }
   $("qAuto").onclick = () => { P.quad = detectQuad(P.src); drawQuad(); }; $("qFull").onclick = () => { P.quad = [[0, 0], [1, 0], [1, 1], [0, 1]]; drawQuad(); };
   fitCanvas(cv, P.src); const svg = $("qs");
   function geo() { const r = cv.getBoundingClientRect(), s = $("stage").getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; }
-  function drawQuad() { const g = geo(), pts = P.quad.map(([x, y]) => [g.x + x * g.w, g.y + y * g.h]);
+  var drawQuad = function () { const g = geo(), pts = P.quad.map(([x, y]) => [g.x + x * g.w, g.y + y * g.h]);
     svg.innerHTML = `<polygon points="${pts.map(p => p.join(",")).join(" ")}" fill="rgba(36,70,255,.16)" stroke="#5B7BFF" stroke-width="2.5"/>` + pts.map((p, i) => `<circle data-c="${i}" cx="${p[0]}" cy="${p[1]}" r="15" fill="#fff" stroke="#2446FF" stroke-width="4" style="cursor:grab"/><circle cx="${p[0]}" cy="${p[1]}" r="34" fill="transparent" data-c="${i}"/>`).join(""); }
   requestAnimationFrame(drawQuad); let drag = -1;
   svg.addEventListener("pointerdown", e => { const c = e.target.getAttribute("data-c"); if (c == null) return; drag = +c; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
   svg.addEventListener("pointermove", e => { if (drag < 0) return; const g = geo(), s = $("stage").getBoundingClientRect(); P.quad[drag] = [Math.min(1, Math.max(0, (e.clientX - s.left - g.x) / g.w)), Math.min(1, Math.max(0, (e.clientY - s.top - g.y) / g.h))]; drawQuad(); });
-  const up = () => { if (drag >= 0) { drag = -1; P.warped = P.out = null; } }; svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  const up = () => { if (drag >= 0) { drag = -1; P.warped = P.out = null; } };
+  cv.style.transformOrigin = "center"; svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
 }
 function fitCanvas(cv, src) { cv.width = src.width; cv.height = src.height; cv.getContext("2d").drawImage(src, 0, 0); }
 async function addHow() { return new Promise(res => { const { box, close } = sheet(`<h2>Add a page</h2><button class="opt" data-h="fCam"><i>📷</i>Take a photo</button><button class="opt" data-h="fImg"><i>🖼</i>Choose from photos</button>`, () => res(null)); box.querySelectorAll("[data-h]").forEach(b => b.onclick = () => { res(b.dataset.h); box.parentNode.remove(); }); }); }
@@ -376,6 +424,7 @@ async function home() {
   setBar(null); let q = "";
   A.innerHTML = `<header class="top"><div class="brand"><img src="icon-192.png" alt=""><div><b>ScanIt</b><small>by IniArt™</small></div></div><button class="ib" id="hSign" title="My signatures">✍️</button><button class="ib" id="hInfo" title="About">ⓘ</button></header>
    <div class="hero"><button class="main" id="hScan"><i>📷</i>Scan</button><button id="hPhotos"><i>🖼</i>Photos</button><button id="hPdf"><i>📄</i>Open PDF</button></div>
+   <button class="mergebtn" id="hMerge"><i>🔗</i><span><b>Merge PDFs</b><small>Join several PDFs into one</small></span><em>›</em></button>
    <input class="search" id="hQ" placeholder="🔍  Search your documents" autocomplete="off"><div id="hList"><p class="note">Loading…</p></div>
    <p class="foot">Your files stay on this device. ScanIt by IniArt™</p>`;
   const docs = await listDocs();
@@ -388,11 +437,93 @@ async function home() {
   $("hScan").onclick = async () => { const f = await pick("fCam"); if (f.length) addFiles(f); };
   $("hPhotos").onclick = async () => { const f = await pick("fImg"); if (f.length) addFiles(f); };
   $("hPdf").onclick = async () => { const f = await pick("fPdf"); if (f.length) addFiles(f); };
-  $("hSign").onclick = () => go(signatures);
+  $("hSign").onclick = () => go(signatures); $("hMerge").onclick = () => go(mergeView);
   $("hInfo").onclick = () => sheet(`<div style="text-align:center"><img src="icon-192.png" style="width:72px;border-radius:18px"><h2 style="margin:10px 0 2px">ScanIt</h2><p class="sub">by IniArt™ · created by Iniobong Obot</p></div>
     <p>Scan paper, pull out the text, edit, fill and sign PDFs, on your phone or computer.</p>
     <p class="note">🔒 Your documents are saved on this device only. Nothing is uploaded, except a page you choose to send to <b>Get text</b>, which is read and not kept.</p>
     <p class="note">💡 Tip: add ScanIt to your home screen (browser menu › <b>Add to Home screen</b>) so it opens like an app and works offline.</p>`);
+}
+
+// ---------- 🔗 MERGE PDFs: join several PDFs into one ----------
+async function mergeView() {
+  setBar(null); const docs = await listDocs(), pick2 = []; // pick2: chosen files in order {name, pages?, get}
+  const draw = () => {
+    A.innerHTML = `${backBtn()}<h1>🔗 Merge PDFs</h1><p class="sub">Choose the files to join, in the order you want them.</p>
+     ${pick2.length ? `<div class="mlist">${pick2.map((x, i) => `<div class="mrow"><b>${i + 1}</b><span>${esc(x.name)}<small>${x.only ? `Pages ${pageRanges(x.only)} of ${x.pages}` : x.pages ? `All ${x.pages} page${x.pages > 1 ? "s" : ""}` : "All pages"}</small></span><button class="btn sm" data-pp="${i}">📑 Pages</button><button class="ib" data-up="${i}" ${i ? "" : "disabled"}>↑</button><button class="ib" data-dn="${i}" ${i < pick2.length - 1 ? "" : "disabled"}>↓</button><button class="ib" data-rm="${i}">✕</button></div>`).join("")}</div>` : `<p class="note">No files chosen yet.</p>`}
+     <button class="btn w" id="mPhone" style="margin:10px 0">＋ Add PDFs from this phone</button>
+     ${docs.length ? `<h3 style="margin:16px 0 6px">From ScanIt</h3><div class="mpick">${docs.map(d => `<button class="mdoc ${pick2.some(x => x.id === d.id) ? "on" : ""}" data-md="${d.id}"><div class="th" style="background-image:url(${d.thumb})"></div><span>${esc(d.name)}<small>${d.pages} page${d.pages > 1 ? "s" : ""}</small></span><i>${pick2.some(x => x.id === d.id) ? "✓" : "＋"}</i></button>`).join("")}</div>` : ""}
+     <input class="search" id="mName" placeholder="Name of the new PDF" value="${esc("Merged " + new Date().toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }))}" style="margin-top:16px">
+     <button class="btn pri w" id="mGo" ${pick2.length > 1 ? "" : "disabled"} style="margin-top:10px">🔗 Merge ${pick2.length > 1 ? pick2.length + " files" : "(choose at least 2)"}</button>`;
+    wire(); A.querySelector("[data-back]").onclick = backTo;
+    A.querySelectorAll("[data-up]").forEach(b => b.onclick = () => { const i = +b.dataset.up; [pick2[i - 1], pick2[i]] = [pick2[i], pick2[i - 1]]; draw(); });
+    A.querySelectorAll("[data-dn]").forEach(b => b.onclick = () => { const i = +b.dataset.dn; [pick2[i + 1], pick2[i]] = [pick2[i], pick2[i + 1]]; draw(); });
+    A.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { pick2.splice(+b.dataset.rm, 1); draw(); });
+    A.querySelectorAll("[data-pp]").forEach(b => b.onclick = async () => { const x = pick2[+b.dataset.pp], r = await choosePages(x); if (r !== undefined) { x.only = r; draw(); } });
+    A.querySelectorAll("[data-md]").forEach(b => b.onclick = () => { const d = docs.find(x => x.id === b.dataset.md), i = pick2.findIndex(x => x.id === d.id);
+      if (i >= 0) pick2.splice(i, 1); else pick2.push({ id: d.id, name: d.name, pages: d.pages, get: async () => (await getFile(d.id)).bytes }); draw(); });
+    $("mPhone").onclick = async () => { const fl = (await pick("fPdf")).filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)); if (!fl.length) return;
+      for (const f of fl) { let pages = 0; try { const pj = await openPdfjs(await f.arrayBuffer()); pages = pj.numPages; closePdf(pj); } catch (e) {} pick2.push({ name: f.name.replace(/\.pdf$/i, ""), pages, get: () => f.arrayBuffer() }); } draw(); };
+    $("mGo").onclick = async () => { if (pick2.length < 2) return; const b = busy("Joining your PDFs…");
+      try { const out = await PDFDocument.create();
+        for (let i = 0; i < pick2.length; i++) { b.set(`Adding ${pick2[i].name}… (${i + 1} of ${pick2.length})`, i / pick2.length); let src;
+          try { src = await loadLib(await pick2[i].get()); } catch (e) { throw new Error(`“${pick2[i].name}”: ${e.message || "can't be opened"}`); }
+          const idx = pick2[i].only ? pick2[i].only.filter(k => k < src.getPageCount()) : src.getPageIndices(); (await out.copyPages(src, idx)).forEach(p => out.addPage(p)); }
+        b.set("Saving…", 1); const name = safeName($("mName").value || "Merged"); out.setTitle(name); out.setCreator("ScanIt by IniArt™");
+        if (!out.getPageCount()) throw new Error("No pages were chosen."); const meta = await saveDoc({ name }, (await out.save()).buffer, false); b.close(); toast(`Merged into ${meta.pages} pages ✓`); go(docView, meta.id, true);
+      } catch (e) { b.close(); toast(e.message || "Couldn't merge. Try again.", 6000); } };
+  };
+  draw();
+}
+
+const pageRanges = L => { const a = [...L].sort((x, y) => x - y).map(x => x + 1), out = []; for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(j > i ? a[i] + "–" + a[j] : "" + a[i]); i = j; } return out.join(", "); };
+// pick which pages of one file to use: tap the thumbnails
+async function choosePages(x) {
+  const bz = busy("Opening pages…"); let pdf, thumbs = [];
+  try { pdf = await openPdfjs(await x.get()); x.pages = pdf.numPages; for (let i = 1; i <= pdf.numPages; i++) { bz.set(`Page ${i} of ${pdf.numPages}…`, i / pdf.numPages); thumbs.push((await renderPage(pdf, i, 180)).canvas.toDataURL("image/jpeg", .7)); } }
+  catch (e) { bz.close(); toast(e.message || "Couldn't open that file."); return undefined; } finally { if (pdf) closePdf(pdf); }
+  bz.close(); const on = new Set(x.only || thumbs.map((_, i) => i));
+  return new Promise(res => { let done = false; const { box, close } = sheet(`<h2>📑 Which pages?</h2><p class="sub" style="margin:0 0 10px">${esc(x.name)}: tap pages to take them in or leave them out.</p>
+    <div class="row" style="margin:0 0 10px"><button class="btn sm" id="ppAll">All</button><button class="btn sm" id="ppNone">None</button><input class="search" id="ppTxt" placeholder="or type e.g. 2-4, 7" style="flex:1;margin:0"></div>
+    <div class="ppgrid">${thumbs.map((t, i) => `<button class="ppg ${on.has(i) ? "on" : ""}" data-pg="${i}"><img src="${t}" alt=""><span>${i + 1}</span><i>✓</i></button>`).join("")}</div>
+    <button class="btn pri w" id="ppOk" style="margin-top:12px">Use <b id="ppN">${on.size}</b> page${on.size === 1 ? "" : "s"}</button>`, () => { if (!done) res(undefined); });
+    const sync = () => { box.querySelectorAll("[data-pg]").forEach(b => b.classList.toggle("on", on.has(+b.dataset.pg))); box.querySelector("#ppN").textContent = on.size; };
+    box.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { const i = +b.dataset.pg; on.has(i) ? on.delete(i) : on.add(i); sync(); });
+    box.querySelector("#ppAll").onclick = () => { thumbs.forEach((_, i) => on.add(i)); sync(); }; box.querySelector("#ppNone").onclick = () => { on.clear(); sync(); };
+    box.querySelector("#ppTxt").oninput = e => { const v = e.target.value.trim(); if (!v) return; const s = new Set(); v.split(/[,\s]+/).forEach(p => { const m = p.match(/^(\d+)(?:[-–](\d+))?$/); if (!m) return; const a = +m[1], b = +(m[2] || m[1]); for (let k = Math.min(a, b); k <= Math.max(a, b); k++) if (k >= 1 && k <= thumbs.length) s.add(k - 1); }); if (s.size) { on.clear(); s.forEach(k => on.add(k)); sync(); } };
+    box.querySelector("#ppOk").onclick = () => { if (!on.size) return toast("Choose at least one page."); done = true; close(); res(on.size === thumbs.length ? null : [...on].sort((a, b) => a - b)); };
+  });
+}
+// two pages on one sheet: front & back of an ID card, two receipts…
+async function twoUp(meta) {
+  const how = await new Promise(res => { let done = false; const { box, close } = sheet(`<h2>🗂 2 pages on 1 sheet</h2><p class="sub" style="margin:0 0 10px">Pages 1+2 go on the first sheet, 3+4 on the next, and so on. Good for the front and back of an ID card.</p>
+    <button class="opt" data-l="tb"><i>⬆️</i>One above the other (A4 upright)</button><button class="opt" data-l="lr"><i>↔️</i>Side by side (A4 sideways)</button>`, () => { if (!done) res(null); });
+    box.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { done = true; close(); res(b.dataset.l); }); });
+  if (!how) return; const bz = busy("Putting pages together…");
+  try { const src = await loadLib((await getFile(meta.id)).bytes), out = await PDFDocument.create(), n = src.getPageCount(), A4 = [595.28, 841.89], [W, H] = how === "tb" ? A4 : [A4[1], A4[0]], m = 28, gap = 18;
+    const emb = await out.embedPages(src.getPages());
+    for (let i = 0; i < n; i += 2) { bz.set(`Sheet ${i / 2 + 1} of ${Math.ceil(n / 2)}…`, i / n); const pg = out.addPage([W, H]);
+      for (let k = 0; k < 2 && i + k < n; k++) { const e = emb[i + k], sp = src.getPage(i + k), rot = ((sp.getRotation().angle % 360) + 360) % 360, sideways = rot === 90 || rot === 270, ew = sideways ? e.height : e.width, eh = sideways ? e.width : e.height;
+        const cw = how === "tb" ? W - 2 * m : (W - 2 * m - gap) / 2, ch = how === "tb" ? (H - 2 * m - gap) / 2 : H - 2 * m, cx = how === "tb" ? m : m + k * (cw + gap), cy = how === "tb" ? H - m - (k + 1) * ch - k * gap : m;
+        const sc = Math.min(cw / ew, ch / eh), w = ew * sc, h = eh * sc, x = cx + (cw - w) / 2, y = cy + (ch - h) / 2;
+        if (!rot) pg.drawPage(e, { x, y, width: w, height: h });
+        else { const r = { 90: [x, y + h], 180: [x + w, y + h], 270: [x + w, y] }[rot]; pg.drawPage(e, { x: r[0], y: r[1], xScale: sc, yScale: sc, rotate: degrees(-rot) }); } } }
+    out.setCreator("ScanIt by IniArt™"); const m2 = await saveDoc({ name: safeName(meta.name + " (2 per sheet)") }, (await out.save()).buffer, false); bz.close(); toast(`Done: ${m2.pages} sheet${m2.pages > 1 ? "s" : ""} ✓`); go(docView, m2.id, true);
+  } catch (e) { bz.close(); toast(e.message || "Couldn't do that. Try again.", 5000); }
+}
+
+// music copies: the pages go to My Mobile Choir, which reads them into a clean typed copy with piano and voices
+const CHOIR_APP = "https://my-mobile-choir.iniobongobot961.workers.dev";
+async function toChoir(meta, bytes) {
+  const w = window.open(CHOIR_APP + "/?from=scanit", "_blank"); // open first: phones block windows opened later
+  if (!w) return toast("Allow pop-ups for ScanIt, then try again.", 5000);
+  const bz = busy("Getting your music pages ready…"); let imgs = [];
+  try { const pdf = await openPdfjs(bytes); const n = Math.min(pdf.numPages, 30);
+    for (let i = 1; i <= n; i++) { bz.set(`Page ${i} of ${n}…`, i / n); const { canvas } = await renderPage(pdf, i, 1800); imgs.push(canvas.toDataURL("image/jpeg", .85)); } closePdf(pdf);
+  } catch (e) { bz.close(); try { w.close(); } catch (x) {} return toast(e.message || "Couldn't get the pages.", 5000); }
+  bz.set("Opening My Mobile Choir…", 1); let sent = false;
+  const onMsg = ev => { if (ev.origin !== CHOIR_APP || !ev.data || ev.data.type !== "mmc-ready" || sent) return; sent = true; w.postMessage({ type: "scanit-pages", images: imgs, name: meta.name }, CHOIR_APP); removeEventListener("message", onMsg); bz.close(); toast("Sent to My Mobile Choir ✓"); };
+  addEventListener("message", onMsg);
+  setTimeout(() => { if (!sent) { removeEventListener("message", onMsg); bz.close(); toast("My Mobile Choir didn't answer. Check it opened, then try again.", 6000); } }, 45000);
 }
 // ---------- 📄 ONE DOCUMENT ----------
 async function docView(id) {
@@ -408,12 +539,14 @@ async function docView(id) {
   $("bShare").onclick = async () => share(meta.name, (await getFile(id)).bytes);
   $("dRen").onclick = async () => { const n = await ask("Rename", meta.name); if (!n) return; meta.name = safeName(n); await tx("meta", "readwrite", s => s.put(meta)); $("dName").textContent = meta.name; };
   $("dMore").onclick = () => { const { box, close } = sheet(`<h2>${esc(meta.name)}</h2>
-    <button class="opt" data-a="add"><i>➕</i>Add pages (scan, photos or PDF)</button><button class="opt" data-a="save"><i>💾</i>Save PDF to this device</button>
+    <button class="opt" data-a="add"><i>➕</i>Add pages (scan, photos or PDF)</button><button class="opt" data-a="two"><i>🗂</i>2 pages on 1 sheet</button><button class="opt" data-a="music"><i>🎼</i>Type out music (solfa / staff)</button><button class="opt" data-a="save"><i>💾</i>Save PDF to this device</button>
     <button class="opt" data-a="img"><i>🖼</i>Save pages as photos (JPG)</button><button class="opt" data-a="copy"><i>📋</i>Make a copy</button>
     ${f && f.prev ? `<button class="opt" data-a="undo"><i>↩️</i>Undo last change</button>` : ""}<button class="opt" data-a="del" style="color:var(--bad)"><i>🗑</i>Delete document</button>`);
     box.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { close(); const a = b.dataset.a, cur = await getFile(id);
       if (a === "add") { const how = await new Promise(res => { const { box: bx, close: c2 } = sheet(`<h2>Add pages</h2><button class="opt" data-h="fCam"><i>📷</i>Scan with camera</button><button class="opt" data-h="fImg"><i>🖼</i>Photos</button><button class="opt" data-h="fPdf"><i>📄</i>Another PDF (merge)</button>`, () => res(null)); bx.querySelectorAll("[data-h]").forEach(x => x.onclick = () => { res(x.dataset.h); bx.parentNode.remove(); }); });
         if (how) { const fl = await pick(how); if (fl.length) addFiles(fl, meta); } }
+      if (a === "two") return twoUp(meta);
+      if (a === "music") return toChoir(meta, cur.bytes);
       if (a === "save") download(new File([cur.bytes], safeName(meta.name) + ".pdf", { type: "application/pdf" }));
       if (a === "img") { const bz = busy("Making photos…"), pdf = await openPdfjs(cur.bytes), zip = new JSZip();
         for (let i = 1; i <= pdf.numPages; i++) { bz.set(`Page ${i} of ${pdf.numPages}…`, i / pdf.numPages); const { canvas } = await renderPage(pdf, i, 1654); zip.file(`${safeName(meta.name)} - page ${i}.jpg`, await canvasBlob(canvas, "image/jpeg", .9)); }
@@ -469,7 +602,7 @@ async function organizer(id) {
   draw();
 }
 // ---------- ✏️ EDITOR: text, highlight, white-out, draw, signature, tick, date ----------
-const TOOLS = [["sel", "👆", "Move"], ["text", "T", "Text"], ["hl", "🖍", "Highlight"], ["wo", "⬜", "White-out"], ["ink", "✏️", "Draw"], ["sig", "✍️", "Signature"], ["check", "✓", "Tick"], ["date", "📅", "Date"]];
+const TOOLS = [["sel", "👆", "Move"], ["fix", "✎", "Fix text"], ["text", "T", "Text"], ["hl", "🖍", "Highlight"], ["wo", "⬜", "White-out"], ["ink", "✏️", "Draw"], ["sig", "✍️", "Signature"], ["check", "✓", "Tick"], ["date", "📅", "Date"]];
 const COLORS = { black: "#111111", blue: "#1A3BD8", red: "#D62B2B" }, HLC = { yellow: "rgba(255,226,0,.42)", green: "rgba(70,220,110,.38)", pink: "rgba(255,90,170,.32)" };
 const HLR = { yellow: [1, .886, 0], green: [.27, .86, .43], pink: [1, .35, .67] };
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -494,38 +627,43 @@ async function drawEditor() {
   $("eSave").onclick = saveEdits;
   const wrap = $("eWrap"), maxW = Math.min(A.clientWidth - 32, 900); wrap.style.maxWidth = maxW + "px";
   const dpr = Math.min(2.5, window.devicePixelRatio || 1), { v1 } = await renderPage(E.pdf, E.page, Math.round(maxW * dpr), $("eCv")); E.v1 = v1;
-  E.k = wrap.clientWidth / v1.width; drawObjs(); hint(); wireOverlay();
+  E.k = wrap.clientWidth / v1.width; E.lines = null; drawObjs(); hint(); wireOverlay(); if (E.tool === "fix") loadLines();
 }
-function hint() { const m = { sel: "Tap something you added to move it, resize it or delete it.", text: "Tap where you want to type.", hl: "Drag over the words to highlight them.", wo: "Drag over anything you want to cover.", ink: "Draw with your finger or mouse.", sig: "Choose a signature, then drag it into place.", check: "Tap to put a tick.", date: "Tap to put today's date." }; const h = $("eHint"); if (h) h.textContent = m[ED.tool] || ""; }
-function setTool(t) { deselect(); ED.tool = t; A.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t)); $("eOv").classList.toggle("tool", t !== "sel"); hint(); if (t === "sig") pickSignature(); }
+function hint() { const m = { fix: "Tap a line of text in the document to change it.", sel: "Tap something you added to move it, resize it or delete it.", text: "Tap where you want to type.", hl: "Drag over the words to highlight them.", wo: "Drag over anything you want to cover.", ink: "Draw with your finger or mouse.", sig: "Choose a signature, then drag it into place.", check: "Tap to put a tick.", date: "Tap to put today's date." }; const h = $("eHint"); if (h) h.textContent = m[ED.tool] || ""; }
+function setTool(t) { deselect(); ED.tool = t; if (t === "fix") loadLines(); A.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t)); $("eOv").classList.toggle("tool", t !== "sel" && t !== "fix"); hint(); if (t === "sig") pickSignature(); }
 const PO = () => ED.objs[ED.page] || (ED.objs[ED.page] = []);
 function drawObjs() {
-  const ov = $("eOv"), k = ED.k; if (!ov) return; ov.innerHTML = ""; ov.classList.toggle("tool", ED.tool !== "sel");
+  const ov = $("eOv"), k = ED.k; if (!ov) return; ov.innerHTML = ""; ov.classList.toggle("tool", ED.tool !== "sel" && ED.tool !== "fix");
   PO().forEach((o, i) => {
     const d = document.createElement("div"); d.className = "obj " + o.t + (ED.sel === o ? " sel" : ""); d.dataset.i = i;
     d.style.left = o.x * k + "px"; d.style.top = o.y * k + "px";
-    if (o.t === "text") { d.style.fontSize = o.fs * k + "px"; d.style.color = COLORS[o.color] || o.color;
+    if (o.t === "text") { d.style.fontSize = o.fs * k + "px"; d.style.color = COLORS[o.color] || o.color; d.style.fontWeight = o.bold ? "700" : "400";
       d.innerHTML = `<div class="tx" contenteditable="${ED.sel === o}" spellcheck="false"></div><span class="mv">⠿ Move</span>`; const tx = d.firstChild; tx.textContent = o.text;
       tx.oninput = () => { o.text = tx.innerText.replace(/\n$/, ""); ED.dirty = true; }; }
     else { d.style.width = o.w * k + "px"; d.style.height = o.h * k + "px"; if (o.t === "hl") d.style.background = HLC[o.color || "yellow"];
       if (o.t === "img") d.innerHTML = `<img src="${o.src}" alt="">`;
       if (o.t === "ink") d.innerHTML = `<svg viewBox="0 0 ${o.w} ${o.h}" width="100%" height="100%" style="overflow:visible"><polyline points="${o.pts.map(p => (p[0] - o.x) + "," + (p[1] - o.y)).join(" ")}" fill="none" stroke="${COLORS[o.color]}" stroke-width="${o.lw}" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+    if (o.t === "wo" && o.bg) { d.style.background = o.bg; d.style.boxShadow = "none"; }
     d.insertAdjacentHTML("beforeend", `<span class="rz"></span>`);
     ov.appendChild(d); wireObj(d, o);
   });
+  if (ED.tool === "fix" && ED.lines && ED.lines.page === ED.page) ED.lines.list.forEach(l => { if (l.done) return; const b = document.createElement("div"); b.className = "tline"; b.title = l.s;
+    b.style.left = (l.x - 2) * k + "px"; b.style.top = (l.base - l.fh * .95 - 2) * k + "px"; b.style.width = (l.w + 4) * k + "px"; b.style.height = (l.fh * 1.25 + 4) * k + "px";
+    b.addEventListener("pointerdown", e => { e.stopPropagation(); e.preventDefault(); fixLine(l); }); ov.appendChild(b); });
   objBar();
 }
 function select(o) { if (ED.sel === o) return; deselect(true); ED.sel = o; drawObjs(); }
-function deselect(quiet) { const s = ED && ED.sel; if (!s) return; ED.sel = null; if (s.t === "text" && !s.text.trim()) { const L = PO(), i = L.indexOf(s); if (i >= 0) L.splice(i, 1); } if (!quiet) drawObjs(); }
+function deselect(quiet) { const s = ED && ED.sel; if (!s) return; ED.sel = null; if (s.t === "text" && !s.text.trim()) { const L = PO(), i = L.indexOf(s); if (i >= 0) L.splice(i, 1); if (s.cover) toast("Those words are now removed from the page."); } if (!quiet) drawObjs(); }
 function objBar() {
   const o = ED.sel, b = $("eObj"); if (!b) return; if (!o) { b.innerHTML = ""; return; }
   const sw = (set, cur, attr) => Object.entries(set).map(([n, c]) => `<button class="sw ${cur === n ? "on" : ""}" data-${attr}="${n}" style="background:${c}" aria-label="${n}"></button>`).join("");
-  b.innerHTML = `<div class="objbar">${o.t === "text" ? `<button class="btn sm" data-fs="-1">A−</button><button class="btn sm" data-fs="1">A+</button>${sw(COLORS, o.color, "c")}` : ""}
+  b.innerHTML = `<div class="objbar">${o.t === "text" ? `<button class="btn sm" data-fs="-1">A−</button><button class="btn sm" data-fs="1">A+</button><button class="btn sm ${o.bold ? "pri" : ""}" id="oB" style="font-weight:800">B</button>${sw(COLORS, o.color, "c")}` : ""}
    ${o.t === "ink" ? sw(COLORS, o.color, "c") : ""}${o.t === "hl" ? sw(HLC, o.color || "yellow", "h") : ""}<span style="flex:1"></span><button class="btn sm danger" id="oDel">🗑 Delete</button><button class="btn sm" id="oOk">✓ Done</button></div>`;
   b.querySelectorAll("[data-fs]").forEach(x => x.onclick = () => { o.fs = Math.max(6, Math.min(72, o.fs + (+x.dataset.fs) * (o.fs >= 20 ? 2 : 1))); ED.dirty = true; drawObjs(); });
   b.querySelectorAll("[data-c]").forEach(x => x.onclick = () => { o.color = x.dataset.c; ED.dirty = true; drawObjs(); });
   b.querySelectorAll("[data-h]").forEach(x => x.onclick = () => { o.color = x.dataset.h; ED.dirty = true; drawObjs(); });
-  $("oDel").onclick = () => { const L = PO(); L.splice(L.indexOf(o), 1); ED.sel = null; ED.dirty = true; drawObjs(); };
+  if ($("oB")) $("oB").onclick = () => { o.bold = !o.bold; ED.dirty = true; drawObjs(); };
+  $("oDel").onclick = () => { const L = PO(); L.splice(L.indexOf(o), 1); if (o.cover && L.includes(o.cover)) L.splice(L.indexOf(o.cover), 1); ED.sel = null; ED.dirty = true; if (ED.lines) ED.lines.list.forEach(l => { if (o.cover && Math.abs(l.x - o.x) < 1 && Math.abs(l.base - (o.y + l.fh * .94)) < 2) l.done = false; }); drawObjs(); };
   $("oOk").onclick = () => deselect();
 }
 function evPt(e) { const r = $("eOv").getBoundingClientRect(); return [(e.clientX - r.left) / ED.k, (e.clientY - r.top) / ED.k]; }
@@ -548,11 +686,44 @@ function wireObj(d, o) {
   const mvh = d.querySelector(".mv"); if (mvh) mvh.addEventListener("pointerdown", e => { e.stopPropagation(); down(e, "move"); });
 }
 function focusText(o) { const nd = $("eOv").querySelector(".obj.sel .tx"); if (!nd) return; nd.focus(); const r = document.createRange(); r.selectNodeContents(nd); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+// ---------- ✎ FIX TEXT: tap a printed line, retype it ----------
+async function loadLines() {
+  const E = ED, n = E.page; if (E.lines && E.lines.page === n) return drawObjs();
+  try { const pg = await E.pdf.getPage(n), v = pg.getViewport({ scale: 1 }), tc = await pg.getTextContent(), U = (await PDFJS()).Util, items = [];
+    for (const it of tc.items) { if (!it.str || !it.str.trim()) continue; const t = U.transform(v.transform, it.transform), fh = Math.hypot(t[2], t[3]); if (fh < 3) continue;
+      const w = it.width * (v.width / pg.view[2] || 1), x = t[4], base = t[5]; let bold = false; try { const fo = pg.commonObjs.get(it.fontName); bold = /bold|black|heavy|semibold/i.test((fo && (fo.name || fo.loadedName)) || ""); } catch (e) {}
+      items.push({ x, base, fh, w: w || it.str.length * fh * .5, s: it.str, bold, tilt: Math.abs(t[1]) > .01 * fh }); }
+    items.sort((a, b) => a.base - b.base || a.x - b.x); const L = [];
+    for (const it of items) { if (it.tilt) continue; const l = L.find(q => Math.abs(q.base - it.base) < q.fh * .35 && it.x - (q.x + q.w) < q.fh * 2.2 && it.x > q.x - q.fh);
+      if (l) { const gap = it.x - (l.x + l.w); l.s += (gap > l.fh * .18 && !/\s$/.test(l.s) && !/^\s/.test(it.s) ? " " : "") + it.s; l.w = Math.max(l.w, it.x + it.w - l.x); l.fh = Math.max(l.fh, it.fh); }
+      else L.push({ ...it }); }
+    if (ED !== E || E.page !== n) return; E.lines = { page: n, list: L.filter(l => l.s.trim()) };
+  } catch (e) { E.lines = { page: n, list: [] }; }
+  if (ED === E && E.tool === "fix" && !E.lines.list.length) toast("This page has no real text inside (it's a photo or scan). Use ⬜ White-out, then T Text, to change words on it.", 6000);
+  drawObjs();
+}
+function paperAt(x, y, w, h) { // the colour of the page around a line, so the cover blends in
+  try { const c = $("eCv"), s = c.width / ED.v1.width, g = c.getContext("2d", { willReadFrequently: true }), pts = [[x - 3, y - 2], [x + w + 3, y - 2], [x - 3, y + h + 2], [x + w + 3, y + h + 2], [x + w / 2, y - 3], [x + w / 2, y + h + 3]], acc = [0, 0, 0];
+    pts.forEach(([a, b]) => { const p = g.getImageData(Math.max(0, Math.min(c.width - 1, Math.round(a * s))), Math.max(0, Math.min(c.height - 1, Math.round(b * s))), 1, 1).data; acc[0] += p[0]; acc[1] += p[1]; acc[2] += p[2]; });
+    return "#" + acc.map(v => Math.round(v / pts.length).toString(16).padStart(2, "0")).join(""); } catch (e) { return "#ffffff"; }
+}
+function inkAt(x, y, w, h) { // the darkest colour in the line, to match black / blue / red print
+  try { const c = $("eCv"), s = c.width / ED.v1.width, d = c.getContext("2d", { willReadFrequently: true }).getImageData(Math.round(x * s), Math.round(y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))).data; let best = 765, col = [17, 17, 17];
+    for (let i = 0; i < d.length; i += 16) { const v = d[i] + d[i + 1] + d[i + 2]; if (v < best) { best = v; col = [d[i], d[i + 1], d[i + 2]]; } }
+    const [r, g, b] = col; return b > r + 40 && b > g + 20 ? "blue" : r > g + 60 && r > b + 60 ? "red" : "black"; } catch (e) { return "black"; }
+}
+function fixLine(l) {
+  const pad = l.fh * .18, top = l.base - l.fh * .95, h = l.fh * 1.25, cover = { t: "wo", x: l.x - pad, y: top - pad * .5, w: l.w + pad * 2, h: h + pad, bg: paperAt(l.x - pad, top, l.w + pad * 2, h), fix: true };
+  const o = { t: "text", x: l.x, y: l.base - l.fh * .94, fs: Math.round(l.fh * 10) / 10, color: inkAt(l.x, top, l.w, h), text: l.s.trim(), bold: !!l.bold, cover };
+  PO().push(cover, o); l.done = true; ED.dirty = true; ED.tool = "sel"; A.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === "sel")); hint();
+  ED.sel = o; drawObjs(); setTimeout(() => focusText(o), 30); toast("Type the new words. Tap ✓ Done when finished.");
+}
 function wireOverlay() {
   const ov = $("eOv"); let cur = null;
   ov.onpointerdown = e => {
     if (e.target !== ov) return; const t = ED.tool, p = evPt(e);
-    if (t === "sel") { deselect(); return; }
+    if (t === "sel" || t === "fix") { deselect(); return; }
     if (t === "text" || t === "date") { const o = { t: "text", x: p[0], y: p[1] - 8, fs: 12, color: "black", text: t === "date" ? new Date().toLocaleDateString("en-GB") : "" }; PO().push(o); ED.dirty = true; setTool("sel");
       if (t === "text") { ED.sel = o; drawObjs(); setTimeout(() => focusText(o), 30); } else drawObjs(); return; }
     if (t === "check") { const o = { t: "img", x: p[0] - 8, y: p[1] - 8, w: 16, h: 16, src: tickPng() }; PO().push(o); ED.dirty = true; drawObjs(); return; }
@@ -620,20 +791,63 @@ async function saveEdits() {
   if (!pages.length) { E.dirty = false; return toast("Nothing to save yet. Add text, a highlight or a signature first."); }
   const b = busy("Saving your changes…");
   try {
-    const doc = await loadLib(E.bytes), font = await doc.embedFont(StandardFonts.Helvetica), imgCache = {};
+    const doc = await loadLib(E.bytes), font = await doc.embedFont(StandardFonts.Helvetica), fontB = await doc.embedFont(StandardFonts.HelveticaBold), imgCache = {};
     const png = async src => imgCache[src] || (imgCache[src] = await doc.embedPng(src));
     for (const n of pages) {
       const pg = doc.getPage(n - 1), jp = await E.pdf.getPage(+n), vp = jp.getViewport({ scale: 1 }), R = vp.rotation, P = (x, y) => vp.convertToPdfPoint(x, y);
       const box = (x, y, w, h) => { const a = [P(x, y), P(x + w, y), P(x, y + h), P(x + w, y + h)], xs = a.map(q => q[0]), ys = a.map(q => q[1]); return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }; };
+      const fixes = E.objs[n].filter(o => o.t === "wo" && o.fix).map(o => box(o.x, o.y, o.w, o.h)); if (fixes.length) try { stripOldText(doc, pg, fixes); } catch (e) { console.warn("old text left under the cover", e); }
       for (let o of E.objs[n]) {
         if (o.t === "hl") pg.drawRectangle({ ...box(o.x, o.y, o.w, o.h), color: rgb(...HLR[o.color || "yellow"]), opacity: .42, blendMode: "Multiply" });
-        else if (o.t === "wo") pg.drawRectangle({ ...box(o.x, o.y, o.w, o.h), color: rgb(1, 1, 1) });
-        else if (o.t === "text") { const c = rgb(...hex2rgb(COLORS[o.color] || "#111111")); String(o.text).split("\n").forEach((line, i) => { if (!line) return; const [x, y] = P(o.x, o.y + o.fs * (.94 + 1.2 * i)); pg.drawText(pdfSafe(font, line), { x, y, size: o.fs, font, color: c, rotate: degrees(R) }); }); }
+        else if (o.t === "wo") pg.drawRectangle({ ...box(o.x, o.y, o.w, o.h), color: o.bg ? rgb(...hex2rgb(o.bg)) : rgb(1, 1, 1) });
+        else if (o.t === "text") { const c = rgb(...hex2rgb(COLORS[o.color] || "#111111")); String(o.text).split("\n").forEach((line, i) => { if (!line) return; const [x, y] = P(o.x, o.y + o.fs * (.94 + 1.2 * i)); const fnt = o.bold ? fontB : font; pg.drawText(pdfSafe(fnt, line), { x, y, size: o.fs, font: fnt, color: c, rotate: degrees(R) }); }); }
         else if (o.t === "img" || o.t === "ink") { const im = o.t === "ink" ? await inkPng(o) : o, [x, y] = P(im.x, im.y + im.h); pg.drawImage(await png(im.src), { x, y, width: im.w, height: im.h, rotate: degrees(R) }); }
       }
     }
     await saveDoc(E.meta, (await doc.save()).buffer); E.dirty = false; b.close(); toast("Saved ✓"); LEAVE = null; const p = E.pdf; ED = null; closePdf(p); backTo();
   } catch (e) { b.close(); toast(e.message || "Couldn't save. Try again.", 5000); }
+}
+
+// remove the old words under a "Fix text" cover, so they can't be copied or searched any more
+function stripOldText(doc, pg, rects) {
+  const L = PDFLib, node = pg.node, C = node.Contents(); if (!C) return 0;
+  const parts = C instanceof L.PDFArray ? C.asArray().map(r => doc.context.lookup(r)) : [C];
+  const dec = s => { try { return L.decodePDFRawStream(s).decode(); } catch (e) { return s.getContents ? s.getContents() : s.contents; } };
+  let src = ""; for (const s of parts) { const u = dec(s); for (let i = 0; i < u.length; i += 8192) src += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); src += "\n"; }
+  const mul = (m, n) => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]];
+  const I = [1, 0, 0, 1, 0, 0], inside = (x, y) => rects.some(r => x >= r.x - 1 && x <= r.x + r.width + 1 && y >= r.y - 1 && y <= r.y + r.height + 1);
+  let ctm = I.slice(), stack = [], tm = I.slice(), tlm = I.slice(), TL = 0, ops = [], cut = [], i = 0; const n = src.length, WS = " \t\r\n\f\0", DL = "()<>[]{}/%";
+  while (i < n) { const ch = src[i];
+    if (WS.includes(ch)) { i++; continue; }
+    if (ch === "%") { while (i < n && src[i] !== "\n" && src[i] !== "\r") i++; continue; }
+    if (ch === "(") { const s0 = i; let d = 0; for (; i < n; i++) { const c = src[i]; if (c === "\\") { i++; continue; } if (c === "(") d++; else if (c === ")" && --d === 0) { i++; break; } } ops.push({ k: "s", a: s0, b: i }); continue; }
+    if (ch === "<" && src[i + 1] === "<") { ops.push({ k: "d", a: i, b: i + 2 }); i += 2; continue; }
+    if (ch === ">" && src[i + 1] === ">") { ops.push({ k: "d", a: i, b: i + 2 }); i += 2; continue; }
+    if (ch === "<") { const s0 = i; while (i < n && src[i] !== ">") i++; i++; ops.push({ k: "s", a: s0, b: i }); continue; }
+    if (ch === "[") { ops.push({ k: "[", a: i, b: i + 1 }); i++; continue; }
+    if (ch === "]") { let j = ops.length - 1; while (j >= 0 && ops[j].k !== "[") j--; const a = j >= 0 ? ops[j].a : i; ops.length = Math.max(0, j); ops.push({ k: "arr", a, b: i + 1 }); i++; continue; }
+    const s0 = i; if (ch === "/") i++; while (i < n && !WS.includes(src[i]) && !DL.includes(src[i])) i++; if (i === s0) { i++; continue; }
+    const w = src.slice(s0, i);
+    if (ch === "/" ) { ops.push({ k: "n", a: s0, b: i }); continue; }
+    if (/^[+\-.\d]/.test(w)) { ops.push({ k: "num", v: +w, a: s0, b: i }); continue; }
+    // an operator
+    const num = j => { const o = ops[ops.length - j]; return o && o.k === "num" ? o.v : 0; }, last = ops[ops.length - 1];
+    if (w === "BI") { const e = src.indexOf("EI", src.indexOf("ID", i)); i = e < 0 ? n : e + 2; ops = []; continue; }
+    if (w === "q") stack.push(ctm.slice()); else if (w === "Q") ctm = stack.pop() || I.slice();
+    else if (w === "cm") ctm = mul([num(6), num(5), num(4), num(3), num(2), num(1)], ctm);
+    else if (w === "BT") { tm = I.slice(); tlm = I.slice(); }
+    else if (w === "Tm") { tm = tlm = [num(6), num(5), num(4), num(3), num(2), num(1)]; }
+    else if (w === "Td" || w === "TD") { if (w === "TD") TL = -num(1); tlm = mul([1, 0, 0, 1, num(2), num(1)], tlm); tm = tlm.slice(); }
+    else if (w === "TL") TL = num(1);
+    else if (w === "T*") { tlm = mul([1, 0, 0, 1, 0, -TL], tlm); tm = tlm.slice(); }
+    else if (w === "Tj" || w === "TJ" || w === "'" || w === '"') {
+      if (w === "'" || w === '"') { tlm = mul([1, 0, 0, 1, 0, -TL], tlm); tm = tlm.slice(); }
+      const m = mul(tm, ctm); if (last && (last.k === "s" || last.k === "arr") && inside(m[4], m[5])) cut.push([last.a, last.b, last.k === "arr" ? "[]" : "()"]); }
+    ops = []; }
+  if (!cut.length) return 0;
+  let out = "", p = 0; cut.sort((a, b) => a[0] - b[0]).forEach(([a, b, r]) => { if (a < p) return; out += src.slice(p, a) + r; p = b; }); out += src.slice(p);
+  const bytes = new Uint8Array(out.length); for (let k = 0; k < out.length; k++) bytes[k] = out.charCodeAt(k) & 255;
+  node.set(L.PDFName.of("Contents"), doc.context.register(doc.context.flateStream(bytes))); return cut.length;
 }
 // ---------- 📝 FILL A FORM (PDFs with real form fields) ----------
 async function formView(id) {
