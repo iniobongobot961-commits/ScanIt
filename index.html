@@ -291,22 +291,27 @@ function warp(src, quad) {
 // even out shadows: divide by a very blurred copy of the page
 function background(c) { const s = 24, w = Math.max(4, Math.round(c.width / s)), h = Math.max(4, Math.round(c.height / s)), t = document.createElement("canvas"); t.width = w; t.height = h; const x = t.getContext("2d", { willReadFrequently: true });
   x.filter = "blur(3px)"; x.drawImage(c, 0, 0, w, h); const b = document.createElement("canvas"); b.width = c.width; b.height = c.height; const bx = b.getContext("2d", { willReadFrequently: true }); bx.imageSmoothingQuality = "high"; bx.filter = "blur(8px)"; bx.drawImage(t, 0, 0, c.width, c.height); return bx.getImageData(0, 0, c.width, c.height).data; }
-const FILTERS = [["clean", "✨ Clean"], ["orig", "🖼 Original"], ["grey", "🌓 Grey"], ["bw", "◼ Black & white"]];
-function applyFilter(c, f) {
+const FILTERS = [["clean", "✨ Clean"], ["ink", "🖊 Dark ink"], ["blue", "🔵 Bold blue"], ["orig", "🖼 Original"], ["grey", "🌓 Grey"], ["bw", "◼ Black & white"]];
+const INK = { 1: [.40, 1.0], 2: [.28, 1.35], 3: [.19, 1.8] }; // how far to push faint pen strokes: lighter, normal, darker
+function applyFilter(c, f, lvl = 2) {
   if (f === "orig") return c;
   const out = document.createElement("canvas"); out.width = c.width; out.height = c.height; const ox = out.getContext("2d", { willReadFrequently: true });
   const d = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height), p = d.data, bg = background(c);
   for (let i = 0; i < p.length; i += 4) {
     let r = p[i], g = p[i + 1], b = p[i + 2]; const br = Math.max(40, bg[i] * .3 + bg[i + 1] * .59 + bg[i + 2] * .11);
-    if (f === "clean") { const k = 245 / br; r = Math.min(255, r * k); g = Math.min(255, g * k); b = Math.min(255, b * k); const L = .3 * r + .59 * g + .11 * b; const s = L > 225 ? 1 : 1.12; r = 128 + (r - 128) * 1.18 * s; g = 128 + (g - 128) * 1.18 * s; b = 128 + (b - 128) * 1.18 * s; if (L > 228) r = g = b = 255; }
+    if (f === "ink" || f === "blue") { // faint pen (blue, black, red) becomes strong, paper becomes white
+      const [hi, gam] = INK[lvl] || INK[2], d = 1 - Math.min(r / Math.max(30, bg[i]), g / Math.max(30, bg[i + 1]), b / Math.max(30, bg[i + 2]));
+      let t = Math.max(0, Math.min(1, (d - .07) / (hi - .07))); t = 1 - Math.pow(1 - t, gam);
+      if (f === "ink") r = g = b = 255 * (1 - t); else { r = 255 - t * 235; g = 255 - t * 205; b = 255 - t * 115; } }
+    else if (f === "clean") { const k = 245 / br; r = Math.min(255, r * k); g = Math.min(255, g * k); b = Math.min(255, b * k); const L = .3 * r + .59 * g + .11 * b; const s = L > 225 ? 1 : 1.12; r = 128 + (r - 128) * 1.18 * s; g = 128 + (g - 128) * 1.18 * s; b = 128 + (b - 128) * 1.18 * s; if (L > 228) r = g = b = 255; }
     else { const v = (r * .3 + g * .59 + b * .11) / br; if (f === "bw") r = g = b = v < .78 ? 0 : 255; else { const y = Math.min(255, v * 250); r = g = b = y > 232 ? 255 : 128 + (y - 128) * 1.15; } }
     p[i] = r; p[i + 1] = g; p[i + 2] = b; }
   ox.putImageData(d, 0, 0); return out;
 }
 function thumbOf(c, w = 120) { const t = document.createElement("canvas"); t.width = w; t.height = Math.round(w * c.height / c.width); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/jpeg", .7); }
 // one scanned page
-function scanPage(src) { return { src, quad: detectQuad(src), filter: localStorage.getItem("scanit_filter") || "clean", warped: null, out: null }; }
-function processPage(P) { if (!P.warped) P.warped = warp(P.src, P.quad); if (!P.out) P.out = applyFilter(P.warped, P.filter); return P.out; }
+function scanPage(src) { return { src, quad: detectQuad(src), filter: localStorage.getItem("scanit_filter") || "clean", lvl: +(localStorage.getItem("scanit_ink") || 2), warped: null, out: null }; }
+function processPage(P) { if (!P.warped) P.warped = warp(P.src, P.quad); if (!P.out) P.out = applyFilter(P.warped, P.filter, P.lvl); return P.out; }
 
 let SCAN = null; // the pages being scanned now
 async function scanner(o) {
@@ -328,7 +333,7 @@ function drawScanner() {
    <div class="stage" id="stage"><canvas id="sc"></canvas>${SCAN.mode === "crop" ? `<svg id="qs"></svg>` : ""}</div>
    <div class="strip" id="strip">${SCAN.pages.map((p, i) => `<button data-p="${i}" class="${i === SCAN.cur ? "on" : ""}" style="background-image:url(${p.out ? thumbOf(p.out, 80) : thumbOf(p.src, 80)})"><span>${i + 1}</span></button>`).join("")}<button class="add" id="sAdd" title="Add page">＋</button></div></div>
    <div><p class="sub" style="margin:8px 0">${SCAN.mode === "crop" ? "Drag the 4 dots to the corners of the page." : "Page " + (SCAN.cur + 1) + " of " + n + ". Pick a look:"}</p>
-   ${SCAN.mode === "look" ? `<div class="chips">${FILTERS.map(([k, t]) => `<button class="chip ${P.filter === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("")}</div>` :
+   ${SCAN.mode === "look" ? `<div class="chips">${FILTERS.map(([k, t]) => `<button class="chip ${P.filter === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("")}</div>${P.filter === "ink" || P.filter === "blue" ? `<div class="row" style="margin:8px 0 0;align-items:center"><span class="sub" style="flex:none">Pen strength</span><div class="seg" style="flex:1;margin:0">${[[1, "Light"], [2, "Strong"], [3, "Extra"]].map(([v, t]) => `<button data-lv="${v}" class="${P.lvl === v ? "on" : ""}">${t}</button>`).join("")}</div></div><div class="row" style="margin:8px 0 0"><button class="btn sm" id="sAll">Use on all ${n} page${n > 1 ? "s" : ""}</button></div>` : ""}` :
     `<div class="row" style="margin:0 0 10px"><button class="btn sm" id="qAuto">🪄 Auto find</button><button class="btn sm" id="qFull">⛶ Whole photo</button></div>`}
    <div class="row" style="margin:10px 0"><button class="btn sm" id="sRot">↻ Rotate</button><button class="btn sm danger" id="sDel">🗑 Remove page</button></div>
    <button class="btn pri w" id="sDone" style="margin-top:6px">✓ Save ${n} page${n > 1 ? "s" : ""}${SCAN.target ? " to “" + esc(SCAN.target.name) + "”" : " as PDF"}</button></div></div>`;
@@ -336,6 +341,8 @@ function drawScanner() {
   A.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { if (SCAN.mode === "crop" && b.dataset.m === "look") { P.warped = P.out = null; } SCAN.mode = b.dataset.m; drawScanner(); });
   A.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { if (SCAN.mode === "crop") { P.warped = P.out = null; } SCAN.cur = +b.dataset.p; SCAN.mode = "look"; drawScanner(); });
   A.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { P.filter = b.dataset.f; localStorage.setItem("scanit_filter", P.filter); P.out = null; drawScanner(); });
+  A.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { P.lvl = +b.dataset.lv; localStorage.setItem("scanit_ink", P.lvl); P.out = null; drawScanner(); });
+  if ($("sAll")) $("sAll").onclick = () => { SCAN.pages.forEach(q => { if (q.filter !== P.filter || q.lvl !== P.lvl) { q.filter = P.filter; q.lvl = P.lvl; q.out = null; } }); toast("Done: every page uses " + (P.filter === "ink" ? "Dark ink" : "Bold blue")); drawScanner(); };
   $("sAdd").onclick = async () => { if (SCAN.mode === "crop") P.warped = P.out = null; const how = await addHow(); if (!how) return; const f = await pick(how); if (f.length) addScans(f); };
   $("sRot").onclick = () => { P.src = rotateCanvas(P.src); P.quad = P.quad.map(([x, y]) => [1 - y, x]); P.quad = [P.quad[3], P.quad[0], P.quad[1], P.quad[2]]; P.warped = P.out = null; drawScanner(); };
   $("sDel").onclick = () => { SCAN.pages.splice(SCAN.cur, 1); if (!SCAN.pages.length) { SCAN = null; LEAVE = null; return backTo(); } SCAN.cur = Math.min(SCAN.cur, SCAN.pages.length - 1); SCAN.mode = "look"; drawScanner(); };
